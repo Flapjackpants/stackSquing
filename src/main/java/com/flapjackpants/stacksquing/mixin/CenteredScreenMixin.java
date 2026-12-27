@@ -3,6 +3,7 @@ package com.flapjackpants.stacksquing.mixin;
 import com.flapjackpants.stacksquing.client.ContainerBookHost;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.gui.screens.inventory.AbstractMountInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.client.gui.screens.inventory.BeaconScreen;
 import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
@@ -21,11 +22,11 @@ import org.spongepowered.asm.mixin.injection.At;
  * leftPos, so they would stay centred while the slots move. Reading width as 2 * leftPos + imageWidth makes that
  * expression equal leftPos; unshifted it gives the same result as the real width.
  */
-@Mixin({AbstractMountInventoryScreen.class, BeaconScreen.class, BrewingStandScreen.class, ContainerScreen.class,
-        CrafterScreen.class, DispenserScreen.class, GrindstoneScreen.class, HopperScreen.class,
+@Mixin({AbstractMountInventoryScreen.class, AnvilScreen.class, BeaconScreen.class, BrewingStandScreen.class,
+        ContainerScreen.class, CrafterScreen.class, DispenserScreen.class, GrindstoneScreen.class, HopperScreen.class,
         MerchantScreen.class, ShulkerBoxScreen.class})
 public abstract class CenteredScreenMixin {
-    @ModifyExpressionValue(method = {"extractBackground", "extractRedstone"},
+    @ModifyExpressionValue(method = {"extractBackground", "extractRedstone", "subInit"},
             at = @At(value = "FIELD", opcode = Opcodes.GETFIELD, target = "width:I"))
     private int stacksquing$widthAroundLeftPos(int width) {
         ContainerBookHost host = (ContainerBookHost) this;
