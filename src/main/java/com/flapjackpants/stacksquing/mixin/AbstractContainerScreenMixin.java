@@ -3,6 +3,8 @@ package com.flapjackpants.stacksquing.mixin;
 import com.flapjackpants.stacksquing.client.BookText;
 import com.flapjackpants.stacksquing.client.ContainerBook;
 import com.flapjackpants.stacksquing.client.ContainerBookHost;
+import java.util.List;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -43,13 +45,15 @@ public abstract class AbstractContainerScreenMixin extends Screen implements Con
 
     @Override
     public void stacksquing$rebuild() {
-        rebuildWidgets();
+        repositionElements();
     }
 
-    @Inject(method = "init", at = @At("TAIL"))
-    private void stacksquing$shiftForBook(CallbackInfo ci) {
+    /** Every init and repositionElements override centres leftPos, builds its slots, then places the rest from leftPos. */
+    @Inject(method = "setSlotWidgets", at = @At("HEAD"))
+    private void stacksquing$shiftForBook(List<SlotWidget> widgets, CallbackInfo ci) {
         if (ContainerBook.active((Screen) (Object) this, width, imageWidth)) {
             leftPos = BookText.containerLeftPos(width, imageWidth);
+            widgets.forEach(widget -> widget.updateX(leftPos));
         }
     }
 }

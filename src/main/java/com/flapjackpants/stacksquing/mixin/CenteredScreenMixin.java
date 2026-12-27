@@ -8,7 +8,6 @@ import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CrafterScreen;
 import net.minecraft.client.gui.screens.inventory.DispenserScreen;
-import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
@@ -23,10 +22,10 @@ import org.spongepowered.asm.mixin.injection.At;
  * expression equal leftPos; unshifted it gives the same result as the real width.
  */
 @Mixin({AbstractMountInventoryScreen.class, BeaconScreen.class, BrewingStandScreen.class, ContainerScreen.class,
-        CrafterScreen.class, DispenserScreen.class, EnchantmentScreen.class, GrindstoneScreen.class, HopperScreen.class,
+        CrafterScreen.class, DispenserScreen.class, GrindstoneScreen.class, HopperScreen.class,
         MerchantScreen.class, ShulkerBoxScreen.class})
 public abstract class CenteredScreenMixin {
-    @ModifyExpressionValue(method = {"init", "extractBackground", "extractContents", "extractRedstone", "mouseClicked"},
+    @ModifyExpressionValue(method = {"extractBackground", "extractRedstone"},
             at = @At(value = "FIELD", opcode = Opcodes.GETFIELD, target = "width:I"))
     private int stacksquing$widthAroundLeftPos(int width) {
         ContainerBookHost host = (ContainerBookHost) this;

@@ -83,7 +83,7 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float delta) {
+        public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
             g.text(font, text, getContentX(), getContentYMiddle() - font.lineHeight / 2 + 4, color);
         }
 
@@ -108,7 +108,7 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float delta) {
+        public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
             int x = getContentX();
             int w = getContentWidth();
             if (label != null) {
@@ -119,7 +119,7 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
                 widget.setPosition(x, getContentY());
                 widget.setWidth(w);
             }
-            widget.extractRenderState(g, mouseX, mouseY, delta);
+            widget.extractRenderState(g);
         }
 
         @Override
@@ -143,7 +143,7 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float delta) {
+        public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
             int x = getContentX();
             int right = x + getContentWidth();
             int y = getContentY();
@@ -155,9 +155,9 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> 
             }
             main.setPosition(x, y);
             main.setWidth(Math.max(0, right - x));
-            main.extractRenderState(g, mouseX, mouseY, delta);
+            main.extractRenderState(g);
             for (AbstractWidget w : trailing) {
-                w.extractRenderState(g, mouseX, mouseY, delta);
+                w.extractRenderState(g);
             }
         }
 

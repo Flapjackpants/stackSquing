@@ -34,7 +34,7 @@ public abstract class AbstractRecipeBookScreenMixin implements RecipeBookHost {
     }
 
     @Inject(method = "init", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/screens/recipebook/RecipeBookComponent;init(IILnet/minecraft/client/Minecraft;Z)V"))
+            target = "Lnet/minecraft/client/gui/screens/recipebook/RecipeBookComponent;init(IILnet/minecraft/client/Minecraft;)V"))
     private void stacksquing$shiftRecipeBook(CallbackInfo ci) {
         Screen screen = (Screen) (Object) this;
         ContainerBookHost host = (ContainerBookHost) this;
@@ -42,8 +42,9 @@ public abstract class AbstractRecipeBookScreenMixin implements RecipeBookHost {
                 ContainerBook.recipeShift(screen, screen.width, host.stacksquing$imageWidth()));
     }
 
-    @Inject(method = "init", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/screens/inventory/AbstractRecipeBookScreen;initButton()V"))
+    /** After vanilla sets leftPos, before the slots move to it. */
+    @Inject(method = "updateScreenPositions", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;updateScreenPositions()V"))
     private void stacksquing$placeContainer(CallbackInfo ci) {
         Screen screen = (Screen) (Object) this;
         ContainerBookHost host = (ContainerBookHost) this;

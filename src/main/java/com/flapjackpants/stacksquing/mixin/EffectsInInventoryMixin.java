@@ -18,7 +18,7 @@ public abstract class EffectsInInventoryMixin {
     private AbstractContainerScreen<?> screen;
 
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
-    private void stacksquing$hideBesideBook(GuiGraphicsExtractor g, int mouseX, int mouseY, CallbackInfo ci) {
+    private void stacksquing$hideBesideBook(GuiGraphicsExtractor g, CallbackInfo ci) {
         if (ContainerBook.besideScreen(screen)) {
             ci.cancel();
         }

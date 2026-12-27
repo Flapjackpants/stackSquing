@@ -153,8 +153,8 @@ public final class GroupEditScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(g, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        super.extractRenderState(g);
         if (error != null) {
             g.centeredText(font, error, width / 2, layout.getHeaderHeight() - font.lineHeight - 2, 0xFFFF5555);
         }

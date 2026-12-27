@@ -10,9 +10,9 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
@@ -153,14 +153,14 @@ final class BookRenderer {
     /** Blits the book art only (no screen background). */
     void drawBackground(GuiGraphicsExtractor g) {
         if (layout == BookLayout.SINGLE) {
-            g.blit(RenderPipelines.GUI_TEXTURED, BookViewScreen.BOOK_LOCATION, imgX, top, 0f, 0f,
+            g.blit(GuiPipeline.TEXTURED, BookViewScreen.BOOK_LOCATION, imgX, top, 0f, 0f,
                     IMAGE_SIZE, IMAGE_SIZE, 256, 256);
         } else {
             int lx = centerX - 172;
             int rx = centerX - 20;
             float edge = IMAGE_SIZE / 256f;
             g.blit(BookViewScreen.BOOK_LOCATION, lx, top, lx + IMAGE_SIZE, top + IMAGE_SIZE, edge, 0f, 0f, edge);
-            g.blit(RenderPipelines.GUI_TEXTURED, BookViewScreen.BOOK_LOCATION, rx, top, 0f, 0f,
+            g.blit(GuiPipeline.TEXTURED, BookViewScreen.BOOK_LOCATION, rx, top, 0f, 0f,
                     IMAGE_SIZE, IMAGE_SIZE, 256, 256);
         }
     }

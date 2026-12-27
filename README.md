@@ -4,7 +4,7 @@ Client-only Fabric mod for Litematica material lists. It shows the list as a boo
 
 ## Requirements
 
-- Minecraft 26.3
+- Minecraft 26.4 or 26.4.1
 - Fabric Loader 0.20.1+
 - Fabric API
 - Mod Menu (optional, for the settings screen)

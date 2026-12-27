@@ -123,9 +123,17 @@ public final class ContainerBook {
             this.host = (ContainerBookHost) screen;
         }
 
-        void attach() {
+        /** Some screens keep their widgets on rebuild and resize, so the old box has to go explicitly. */
+        void detach() {
+            if (box != null) {
+                Screens.getWidgets(screen).remove(box);
+            }
             renderer = null;
             box = null;
+        }
+
+        void attach() {
+            detach();
             if (!active(screen, screen.width, host.stacksquing$imageWidth())) {
                 return;
             }
@@ -189,12 +197,12 @@ public final class ContainerBook {
 
         void register(KeyMapping openBook) {
             ScreenKeyboardEvents.allowKeyPress(screen).register((s, event) -> onKey(event, openBook));
-            ScreenEvents.afterBackground(screen).register((s, g, mouseX, mouseY, delta) -> {
+            ScreenEvents.afterBackground(screen).register((s, g) -> {
                 if (renderer != null) {
                     renderer.drawBackground(g);
                 }
             });
-            ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> {
+            ScreenEvents.afterExtract(screen).register((s, g) -> {
                 if (renderer != null) {
                     renderer.drawPage(g);
                 }
@@ -220,6 +228,9 @@ public final class ContainerBook {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (!eligible(screen)) {
                 return;
+            }
+            if (current != null && current.screen == screen) {
+                current.detach();
             }
             Panel panel = new Panel(screen);
             panel.register(openBook);
