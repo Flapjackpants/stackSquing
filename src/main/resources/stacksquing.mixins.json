@@ -2,6 +2,6 @@
   "required": true,
   "package": "com.flapjackpants.stacksquing.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["AbstractContainerScreenMixin", "AbstractRecipeBookScreenMixin", "ClientPacketListenerMixin", "ConfigGuiTabMixin", "GuiConfigsMixin", "EffectsInInventoryMixin", "GuiMixin", "RecipeBookComponentMixin", "SlotWidgetMixin", "CenteredScreenMixin", "WindowMixin"],
+  "client": ["AbstractContainerScreenMixin", "AbstractRecipeBookScreenMixin", "ClientPacketListenerMixin", "ConfigGuiTabMixin", "GuiConfigsMixin", "EffectsInInventoryMixin", "GuiMixin", "RecipeBookComponentMixin", "SlotWidgetMixin", "ToolModeMixin", "CenteredScreenMixin", "WindowMixin"],
   "injectors": { "defaultRequire": 1 }
 }

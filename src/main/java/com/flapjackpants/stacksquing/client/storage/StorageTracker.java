@@ -7,6 +7,7 @@ import com.flapjackpants.stacksquing.core.StorageMemory;
 import com.flapjackpants.stacksquing.core.StorageMemory.Container;
 import com.flapjackpants.stacksquing.core.StorageMemory.Spot;
 import fi.dy.masa.malilib.event.RenderEventHandler;
+import fi.dy.masa.malilib.util.InfoUtils;
 import fi.dy.masa.malilib.util.StringUtils;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -191,8 +192,14 @@ public final class StorageTracker {
             scan(mc);
             changed = true;
         }
-        if (changed) {
+        boolean areaChanged = updateArea();
+        if (changed || areaChanged) {
             refresh(mc);
+        }
+        if (areaChanged) {
+            StorageMemory.Dimension d = memory.dimension(id(level));
+            InfoUtils.printActionbarMessage(d.area.isEmpty() ? "stacksquing.area.cleared" : "stacksquing.area.set",
+                    d.containersInArea());
         }
         if (ticks % SAVE_TICKS == 0) {
             save();
@@ -418,6 +425,17 @@ public final class StorageTracker {
         return items.keySet().stream().anyMatch(neededIds::contains);
     }
 
+    private static boolean updateArea() {
+        StorageMemory.Dimension dimension = memory.dimension(id(level));
+        List<StorageMemory.Box> selected = FulfillmentArea.selected(level);
+        if (selected == null || selected.equals(dimension.area)) {
+            return false;
+        }
+        dimension.area = selected;
+        unsaved = true;
+        return true;
+    }
+
     private static void refresh(Minecraft mc) {
         var chunks = mc.level.getChunkSource();
         StorageMemory.Dimension dimension = memory.dimension(id(mc.level));
@@ -508,7 +526,7 @@ public final class StorageTracker {
         return other == null ? null : spot(pos.compareTo(other) < 0 ? other : pos);
     }
 
-    private static Spot spot(BlockPos pos) {
+    static Spot spot(BlockPos pos) {
         return new Spot(pos.getX(), pos.getY(), pos.getZ());
     }
 

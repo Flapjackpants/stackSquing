@@ -44,6 +44,10 @@ public final class StorageMemory {
             return area.stream().anyMatch(b -> b.contains(spot) || otherHalf != null && b.contains(otherHalf));
         }
 
+        public long containersInArea() {
+            return containers.entrySet().stream().filter(e -> inArea(e.getKey(), e.getValue().otherHalf())).count();
+        }
+
         /** Remembers the contents, or forgets the container once it is empty. True if that changed anything. */
         public boolean put(Spot spot, Container container) {
             return container.items().isEmpty()
