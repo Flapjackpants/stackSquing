@@ -98,6 +98,7 @@ public final class StorageTracker {
         Spot otherHalf;
         boolean enderChest;
         boolean filled;
+        AutoTake autoTake;
         final Set<String> pinned = new HashSet<>();
 
         Open(AbstractContainerMenu menu, Level level) {
@@ -120,6 +121,14 @@ public final class StorageTracker {
                     otherHalf = secondKey(pos, other);
                 }
             }
+        }
+
+        void contentsArrived() {
+            // Never from the fulfillment area, and never from server menus, where a click may buy something.
+            if (!filled && StackSquingClient.config().autoTake && (enderChest || spot != null) && !inArea()) {
+                autoTake = new AutoTake(menu);
+            }
+            filled = true;
         }
 
         boolean inArea() {
@@ -156,7 +165,7 @@ public final class StorageTracker {
         if (memory != null && mc.player != null) {
             syncOpen(mc);
             if (open != null && open.menu.containerId == containerId) {
-                open.filled = true;
+                open.contentsArrived();
             }
         }
     }
@@ -175,6 +184,9 @@ public final class StorageTracker {
             changed = true;
         }
         updateOpen();
+        if (open != null && open.autoTake != null && !open.autoTake.tick(mc, needed)) {
+            open.autoTake = null;
+        }
         if (ticks % SCAN_TICKS == 0) {
             scan(mc);
             changed = true;
@@ -367,7 +379,7 @@ public final class StorageTracker {
     }
 
     /** Adds the stack and everything packed inside it. */
-    private static void count(ItemInstance stack, int times, Map<String, Integer> into) {
+    static void count(ItemInstance stack, int times, Map<String, Integer> into) {
         if (stack instanceof ItemStack s && s.isEmpty()) {
             return;
         }
@@ -508,7 +520,7 @@ public final class StorageTracker {
         return level.dimension().identifier().toString();
     }
 
-    private static String name(String itemId) {
+    static String name(String itemId) {
         return ItemNames.name(BuiltInRegistries.ITEM.getValue(Identifier.parse(itemId)));
     }
 }
