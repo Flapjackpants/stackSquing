@@ -54,6 +54,11 @@ final class BookRenderer {
             });
         }
 
+        Component tooltip() {
+            return creates() ? Component.translatable("stacksquing.tool."
+                    + (this == NEW_GROUP ? "new_group_hint" : "new_supergroup_hint")) : label();
+        }
+
         private static boolean hidingFinished() {
             return StackSquingClient.config().hideFulfilledGroups;
         }

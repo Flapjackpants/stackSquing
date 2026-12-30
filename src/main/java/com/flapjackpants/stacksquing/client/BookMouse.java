@@ -83,14 +83,16 @@ final class BookMouse {
             return false;
         }
         BookRenderer.Tool tool = renderer.toolAt(x, y);
-        if (tool != null) {
-            if (event.isLeftMouse()) {
-                useTool(tool, (int) x, (int) y);
-            }
+        if (tool != null && event.isLeftMouse()) {
+            useTool(tool, (int) x, (int) y);
             return true;
         }
         DisplayRow row = renderer.rowAt(x, y);
         if (row == null || row.kind() == DisplayRowKind.SEPARATOR) {
+            if (event.isRightMouse()) {
+                cancelDrag();
+                openToolMenu((int) x, (int) y);
+            }
             return true;
         }
         if (event.isRightMouse()) {
@@ -243,7 +245,7 @@ final class BookMouse {
         }
         BookRenderer.Tool tool = renderer.toolAt(x, y);
         if (tool != null) {
-            drawLabel(g, ItemStack.EMPTY, tool.label(), x, y);
+            drawLabel(g, ItemStack.EMPTY, tool.tooltip(), x, y);
             return;
         }
         DisplayRow row = renderer.rowAt(x, y);
@@ -272,6 +274,15 @@ final class BookMouse {
     }
 
     // ---- toolbar ----
+
+    /** The bottom buttons as a menu, which also reaches them while the command line hides the buttons. */
+    private void openToolMenu(int x, int y) {
+        List<BookMenu.Entry> entries = new ArrayList<>();
+        for (BookRenderer.Tool tool : BookRenderer.Tool.values()) {
+            entries.add(new BookMenu.Entry(tool.label(), () -> useTool(tool, x, y)));
+        }
+        open(text("book"), entries, x, y);
+    }
 
     private void useTool(BookRenderer.Tool tool, int x, int y) {
         switch (tool) {
@@ -384,6 +395,7 @@ final class BookMouse {
             case GROUP_HEADER -> groupEntries(entries, row, x, y);
             default -> headerEntries(entries, row.supergroup(), true);
         }
+        entries.add(new BookMenu.Entry(text("book_more"), () -> openToolMenu(x, y)));
         open(Component.literal(row.label()), entries, x, y);
     }
 
