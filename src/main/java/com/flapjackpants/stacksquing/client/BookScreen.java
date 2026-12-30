@@ -6,6 +6,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 public final class BookScreen extends Screen {
@@ -13,6 +14,7 @@ public final class BookScreen extends Screen {
     private static final int IMAGE_SIZE = BookText.IMAGE_SIZE;
 
     private BookRenderer renderer;
+    private BookMouse mouse;
     private final CommandLine commandLine = new CommandLine();
     private EditBox box;
     private String savedInput = "";
@@ -33,14 +35,18 @@ public final class BookScreen extends Screen {
     protected void init() {
         BookLayout layout = BookText.effectiveLayout(StackSquingClient.config().layout, width);
         renderer = new BookRenderer(font, layout, (width - IMAGE_SIZE) / 2, width / 2, TOP);
+        mouse = new BookMouse(this, font, renderer);
         if (box != null) {
             savedInput = box.getValue();
+            box = null;
         }
-        box = renderer.createInput(savedInput);
-        box.setCanLoseFocus(false);
-        addRenderableWidget(box);
-        setInitialFocus(box);
-        box.setFocused(true);
+        if (StackSquingClient.config().commandLine) {
+            box = renderer.createInput(savedInput);
+            box.setCanLoseFocus(false);
+            addRenderableWidget(box);
+            setInitialFocus(box);
+            box.setFocused(true);
+        }
         renderer.clamp();
     }
 
@@ -57,11 +63,21 @@ public final class BookScreen extends Screen {
         if (!ticked) {
             return false;
         }
-        return super.charTyped(event);
+        return mouse.charTyped(event) || super.charTyped(event);
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (mouse.key(event)) {
+            return true;
+        }
+        if (box == null) {
+            if (StackSquingClient.openBookKey().matches(event)) {
+                onClose();
+                return true;
+            }
+            return CommandLine.handlePageKey(event.key(), renderer) || super.keyPressed(event);
+        }
         switch (commandLine.handleKey(event.key(), box, renderer)) {
             case CLOSE -> {
                 onClose();
@@ -78,8 +94,22 @@ public final class BookScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-        renderer.scrollBy(-(int) Math.signum(vertical));
-        return true;
+        return mouse.scroll(x, y, vertical);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        return mouse.click(event) || super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        return mouse.drag(event) || super.mouseDragged(event, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        return mouse.release(event) || super.mouseReleased(event);
     }
 
     // ---- rendering ----
@@ -94,5 +124,6 @@ public final class BookScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g) {
         super.extractRenderState(g);
         renderer.drawPage(g);
+        mouse.draw(g);
     }
 }

@@ -24,9 +24,14 @@ public final class StackSquingClient implements ClientModInitializer {
     private static ModConfig config;
     private static GroupStore groups;
     private static CommandProcessor state;
+    private static KeyMapping openBook;
 
     public static CommandProcessor state() {
         return state;
+    }
+
+    public static KeyMapping openBookKey() {
+        return openBook;
     }
 
     public static ModConfig config() {
@@ -63,7 +68,7 @@ public final class StackSquingClient implements ClientModInitializer {
         groups = new GroupStore(config.resolvedGroupsFile());
         state = new CommandProcessor(config, StackSquingClient::saveConfig, groups, StackSquingClient::listFolder);
 
-        KeyMapping openBook = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        openBook = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.stacksquing.open_book", InputConstants.KEY_B,
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath("stacksquing", "main"))));
         ContainerBook.register(openBook);

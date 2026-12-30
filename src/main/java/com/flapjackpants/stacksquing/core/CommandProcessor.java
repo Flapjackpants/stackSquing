@@ -109,7 +109,8 @@ public final class CommandProcessor {
                 }
             }
         } else if (fileExternallyChanged()) {
-            status = FILE_CHANGED_WARNING;
+            // Every edit is saved at once, so there is nothing in memory to lose.
+            openFile(list.filePath);
         }
         refresh();
     }
@@ -126,6 +127,11 @@ public final class CommandProcessor {
             pinned = Set.copyOf(names);
             refresh();
         }
+    }
+
+    /** True for the copies listed at the top, which belong to no group block. */
+    public boolean isPinned(DisplayRow row) {
+        return row.kind() == DisplayRowKind.ITEM && pinned.contains(row.label());
     }
 
     /** Item counts in the fulfillment area by item name; kept across list reloads. */

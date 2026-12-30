@@ -22,6 +22,7 @@ public final class GroupEditScreen extends Screen {
     }
 
     private final Screen parent;
+    private final boolean supergroup;
     private final String originalName;
     private final ItemGroup draft;
     private final Runnable onSaved;
@@ -32,16 +33,26 @@ public final class GroupEditScreen extends Screen {
     private EditBox excludeBox;
     private Component error;
 
-    /** original == null creates a new group; otherwise a copy of original is edited and original is never mutated. */
-    public GroupEditScreen(Screen parent, ItemGroup original, Runnable onSaved) {
-        super(Component.translatable(original == null
-                ? "stacksquing.config.group.new_title" : "stacksquing.config.group.edit_title"));
+    /**
+     * original == null creates a new group; otherwise a copy of original is edited and original is never mutated.
+     * firstMember: name to put in a new group, or null.
+     */
+    public GroupEditScreen(Screen parent, ItemGroup original, boolean supergroup, String firstMember,
+                           Runnable onSaved) {
+        super(Component.translatable("stacksquing.config." + (supergroup ? "supergroup" : "group")
+                + (original == null ? ".new_title" : ".edit_title")));
         this.parent = parent;
+        this.supergroup = supergroup;
         this.onSaved = onSaved;
         if (original == null) {
             originalName = null;
             draft = new ItemGroup();
             draft.enabled = true;
+            GroupStore groups = StackSquingClient.groups();
+            draft.order = supergroup ? groups.supergroups().size() : groups.groups().size();
+            if (firstMember != null) {
+                GroupEditing.setMember(groups, draft, firstMember, true);
+            }
         } else {
             originalName = original.name;
             draft = GroupEditing.copy(original);
@@ -97,12 +108,18 @@ public final class GroupEditScreen extends Screen {
         excludeBox.setHint(Component.translatable("stacksquing.config.group.terms_hint")
                 .withStyle(ChatFormatting.DARK_GRAY));
 
-        list.addHeading(Component.translatable("stacksquing.config.group.items"));
-        list.addNote(Component.translatable("stacksquing.config.group.items_help"));
-        MaterialList materials = StackSquingClient.state().list().orElse(null);
-        List<String> names = GroupEditing.itemNames(materials);
+        String kind = "stacksquing.config." + (supergroup ? "supergroup" : "group");
+        list.addHeading(Component.translatable(kind + ".items"));
+        list.addNote(Component.translatable(kind + ".items_help"));
+        List<String> names;
+        if (supergroup) {
+            names = groups.groups().stream().map(g -> g.name).toList();
+        } else {
+            MaterialList materials = StackSquingClient.state().list().orElse(null);
+            names = GroupEditing.itemNames(materials);
+        }
         if (names.isEmpty()) {
-            list.addNote(Component.translatable("stacksquing.config.group.no_list"));
+            list.addNote(Component.translatable(kind + ".no_list"));
         }
         for (String name : names) {
             Button button = Button.builder(Component.literal(name), b -> {
@@ -133,13 +150,14 @@ public final class GroupEditScreen extends Screen {
     private void save() {
         GroupStore groups = StackSquingClient.groups();
         String name = draft.name.trim();
-        String msg = GroupEditing.validateName(groups, originalName, name);
+        String msg = supergroup ? GroupEditing.validateSupergroupName(groups, originalName, name)
+                : GroupEditing.validateName(groups, originalName, name);
         if (msg != null) {
             error = Component.literal(msg);
             return;
         }
         draft.name = name;
-        if (!groups.replaceGroup(originalName, draft)) {
+        if (!(supergroup ? groups.replaceSupergroup(originalName, draft) : groups.replaceGroup(originalName, draft))) {
             error = Component.translatable("stacksquing.config.group.save_failed");
             return;
         }

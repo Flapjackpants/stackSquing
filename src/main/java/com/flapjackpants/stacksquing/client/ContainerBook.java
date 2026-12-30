@@ -116,6 +116,7 @@ public final class ContainerBook {
         private final Screen screen;
         private final ContainerBookHost host;
         private BookRenderer renderer;
+        private BookMouse mouse;
         private EditBox box;
 
         Panel(Screen screen) {
@@ -128,7 +129,11 @@ public final class ContainerBook {
             if (box != null) {
                 Screens.getWidgets(screen).remove(box);
             }
+            if (mouse != null) {
+                mouse.closeMenu();
+            }
             renderer = null;
+            mouse = null;
             box = null;
         }
 
@@ -140,11 +145,14 @@ public final class ContainerBook {
             renderer = new BookRenderer(Screens.getFont(screen), BookLayout.SINGLE,
                     BookText.containerBookX(host.stacksquing$leftPos(), host.stacksquing$imageWidth()),
                     screen.width / 2, BookText.containerBookTop(screen.height));
-            box = renderer.createInput(savedInput);
-            box.setCanLoseFocus(true);
-            box.setFocused(false);
-            box.setResponder(v -> savedInput = v);
-            Screens.getWidgets(screen).add(box);
+            mouse = new BookMouse(screen, Screens.getFont(screen), renderer);
+            if (StackSquingClient.config().commandLine) {
+                box = renderer.createInput(savedInput);
+                box.setCanLoseFocus(true);
+                box.setFocused(false);
+                box.setResponder(v -> savedInput = v);
+                Screens.getWidgets(screen).add(box);
+            }
             renderer.clamp();
         }
 
@@ -156,6 +164,9 @@ public final class ContainerBook {
         }
 
         boolean onKey(KeyEvent event, KeyMapping openBook) {
+            if (mouse != null && mouse.key(event)) {
+                return false;
+            }
             if (box == null || !box.isFocused()) {
                 if (screen.isInputCaptured()) {
                     return true;
@@ -205,21 +216,23 @@ public final class ContainerBook {
             ScreenEvents.afterExtract(screen).register((s, g) -> {
                 if (renderer != null) {
                     renderer.drawPage(g);
+                    mouse.draw(g);
                 }
             });
             ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
                 if (box != null && box.isFocused() && !box.isMouseOver(event.x(), event.y())) {
                     unfocus(s, box);
                 }
-                return true;
+                return mouse == null || !mouse.click(event);
             });
-            ScreenMouseEvents.allowMouseScroll(screen).register((s, mouseX, mouseY, horizontal, vertical) -> {
-                if (renderer != null && renderer.contains(mouseX, mouseY)) {
-                    renderer.scrollBy(-(int) Math.signum(vertical));
-                    return false;
-                }
-                return true;
-            });
+            ScreenMouseEvents.allowMouseDrag(screen).register(
+                    (s, event, dx, dy) -> mouse == null || !mouse.drag(event));
+            ScreenMouseEvents.allowMouseRelease(screen).register(
+                    (s, event) -> mouse == null || !mouse.release(event));
+            ScreenKeyboardEvents.allowCharType(screen).register(
+                    (s, event) -> mouse == null || !mouse.charTyped(event));
+            ScreenMouseEvents.allowMouseScroll(screen).register((s, mouseX, mouseY, horizontal, vertical) ->
+                    mouse == null || !mouse.scroll(mouseX, mouseY, vertical));
         }
     }
 

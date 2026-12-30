@@ -9,6 +9,15 @@ final class CommandLine {
 
     private int historyCursor = StackSquingClient.history().size();
 
+    static boolean handlePageKey(int key, BookRenderer renderer) {
+        if (key != InputConstants.KEY_PAGEUP && key != InputConstants.KEY_PAGEDOWN) {
+            return false;
+        }
+        int page = BookText.visibleListRows(renderer.layout());
+        renderer.scrollBy(key == InputConstants.KEY_PAGEUP ? -page : page);
+        return true;
+    }
+
     Result handleKey(int key, EditBox box, BookRenderer renderer) {
         if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) {
             String cmd = box.getValue().trim();
@@ -24,12 +33,7 @@ final class CommandLine {
             renderer.clamp();
             return Result.HANDLED;
         }
-        if (key == InputConstants.KEY_PAGEUP) {
-            renderer.scrollBy(-BookText.visibleListRows(renderer.layout()));
-            return Result.HANDLED;
-        }
-        if (key == InputConstants.KEY_PAGEDOWN) {
-            renderer.scrollBy(BookText.visibleListRows(renderer.layout()));
+        if (handlePageKey(key, renderer)) {
             return Result.HANDLED;
         }
         if (key == InputConstants.KEY_UP) {

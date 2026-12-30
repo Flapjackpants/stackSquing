@@ -198,11 +198,12 @@ class CommandProcessorTest {
     }
 
     @Test
-    void onOpenReportsExternalChange() throws IOException {
+    void onOpenReloadsAnExternalChange() throws IOException {
         cp.onOpen();
-        Files.writeString(newFile, content() + "\n", StandardCharsets.UTF_8);
+        Files.writeString(newFile, content().replace("Tuff ", "Dirt "), StandardCharsets.UTF_8);
         cp.onOpen();
-        assertEquals("File changed on disk. Type reload (or latest for a newer export).", cp.status());
+        assertEquals("Reloaded material_list_new.txt (4 items, test).", cp.status());
+        assertEquals("Dirt", cp.list().orElseThrow().items.get(3).name);
     }
 
     @Test
