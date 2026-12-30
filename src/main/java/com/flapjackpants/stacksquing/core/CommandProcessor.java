@@ -7,9 +7,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Supplier;
 
@@ -31,6 +35,8 @@ public final class CommandProcessor {
     private String panelTitle = "";
     private int scroll;
     private List<DisplayRow> rows = List.of();
+    private Set<String> pinned = Set.of();
+    private Map<String, Integer> stored = Map.of();
 
     public CommandProcessor(ModConfig config, Runnable saveConfig, GroupStore groups, Supplier<Path> listFolder) {
         this.config = config;
@@ -43,6 +49,10 @@ public final class CommandProcessor {
 
     public String status() {
         return status;
+    }
+
+    public void setStatus(String text) {
+        status = text;
     }
 
     public String title() {
@@ -105,8 +115,151 @@ public final class CommandProcessor {
     }
 
     public void refresh() {
-        rows = list == null ? List.of()
-                : DisplayOrder.build(list, groups, config.column, config.hideFulfilledGroups);
+        rows = list == null ? List.of() : buildRows();
+    }
+
+    // ---- storage tracking ----
+
+    /** Item names shown at the top of the list. */
+    public void setPinned(Set<String> names) {
+        if (!names.equals(pinned)) {
+            pinned = Set.copyOf(names);
+            refresh();
+        }
+    }
+
+    /** Item counts in the fulfillment area by item name; kept across list reloads. */
+    public void setStored(Map<String, Integer> counts) {
+        if (!counts.equals(stored)) {
+            stored = Map.copyOf(counts);
+            applyStored();
+            refresh();
+        }
+    }
+
+    private void applyStored() {
+        if (list == null) {
+            return;
+        }
+        Map<String, Integer> left = new HashMap<>(stored);
+        for (MaterialItem item : list.items) {
+            int have = left.getOrDefault(item.name, 0);
+            item.stored = Math.min(have, item.missing);
+            left.put(item.name, have - item.stored);
+        }
+    }
+
+    /** Items still to gather, by name. */
+    public Map<String, Integer> needed() {
+        Map<String, Integer> result = new LinkedHashMap<>();
+        if (list != null) {
+            for (MaterialItem item : list.items) {
+                if (item.remaining() > 0) {
+                    result.merge(item.name, item.remaining(), Integer::sum);
+                }
+            }
+        }
+        return result;
+    }
+
+    // ---- mouse actions ----
+
+    private MaterialItem editableItem(int index) {
+        if (list == null || index < 0 || index >= list.items.size()) {
+            return null;
+        }
+        if (fileExternallyChanged()) {
+            StringBuilder error = new StringBuilder();
+            status = loadListFromPath(list.filePath, error)
+                    ? "Warning: list changed on disk and was reloaded. Try again." : error.toString();
+            refresh();
+            return null;
+        }
+        return list.items.get(index);
+    }
+
+    /** Marks an item fulfilled, or clears what was marked by hand. */
+    public void toggleItem(int index) {
+        MaterialItem item = editableItem(index);
+        if (item == null) {
+            return;
+        }
+        if (item.done() && !item.fulfilled && item.partial == 0) {
+            status = item.name + " is covered by the fulfillment area.";
+            return;
+        }
+        boolean fulfill = !item.done();
+        if (saveEdit(() -> MaterialListParser.setFulfilled(list, index, fulfill))) {
+            status = fulfill ? "Marked " + item.name + " fulfilled." : "Cleared " + item.name + ".";
+        }
+        refresh();
+    }
+
+    /** Sets how many of an item were gathered by hand. */
+    public void setGathered(int index, int amount) {
+        MaterialItem item = editableItem(index);
+        if (item == null) {
+            return;
+        }
+        int clamped = Math.max(0, Math.min(amount, item.missing));
+        if (saveEdit(() -> MaterialListParser.setPartial(list, index, clamped))) {
+            status = partialStatus(item);
+        }
+        refresh();
+    }
+
+    /** Amount text as in the a command ("450", "2s+3"), or 0 to clear. */
+    public void setGathered(int index, String amountText) {
+        if (list == null || index < 0 || index >= list.items.size()) {
+            return;
+        }
+        String text = amountText.trim();
+        OptionalInt amount = text.equals("0") ? OptionalInt.of(0)
+                : Format.parseAmount(text, StackSize.maxStackSize(list.items.get(index).name));
+        if (amount.isEmpty()) {
+            status = "Invalid amount. Use a number like 450 or 2s+3.";
+            return;
+        }
+        setGathered(index, amount.getAsInt());
+    }
+
+    private boolean saveEdit(Runnable edit) {
+        try {
+            edit.run();
+            MaterialListParser.save(list);
+            rememberDiskSnapshot();
+            return true;
+        } catch (IOException | RuntimeException e) {
+            status = "Failed to save: " + e.getMessage();
+            return false;
+        }
+    }
+
+    private String partialStatus(MaterialItem item) {
+        if (item.fulfilled) {
+            return "Marked " + item.name + " fulfilled.";
+        }
+        if (item.partial == 0) {
+            return "Cleared partial fulfillment of " + item.name + ".";
+        }
+        return item.name + ": " + Format.formatQuantity(item.remaining(), config.format, item.name) + " left.";
+    }
+
+    public List<Path> listFiles() {
+        return MaterialListPaths.listNewestFirst(listFolder.get());
+    }
+
+    /** Opens a list file or the newest list in a folder. */
+    public void openFile(Path target) {
+        Path previous = list == null ? null : list.filePath;
+        StringBuilder error = new StringBuilder();
+        if (loadListFromPath(target, error)) {
+            clearPanel();
+            status = reloadStatusMessage(!list.filePath.equals(previous));
+        } else {
+            status = error.length() == 0 ? "Failed to open material list." : error.toString();
+        }
+        refresh();
     }
 
     // ---- helpers ----
@@ -144,6 +297,7 @@ public final class CommandProcessor {
             Path resolved = MaterialListPaths.resolve(path);
             MaterialList loaded = MaterialListParser.load(resolved);
             list = loaded;
+            applyStored();
             rememberDiskSnapshot();
             scroll = 0;
             return true;
@@ -175,7 +329,7 @@ public final class CommandProcessor {
     }
 
     private List<DisplayRow> buildRows() {
-        return DisplayOrder.build(list, groups, config.column, config.hideFulfilledGroups);
+        return DisplayOrder.build(list, groups, config.column, config.hideFulfilledGroups, pinned);
     }
 
     private boolean fulfillDisplayRange(int lo, int hi, boolean fulfilled) {
@@ -245,15 +399,7 @@ public final class CommandProcessor {
             MaterialListParser.save(list);
             rememberDiskSnapshot();
 
-            MaterialItem item = list.items.get(idx);
-            if (item.fulfilled) {
-                status = "Marked " + item.name + " fulfilled.";
-            } else if (item.partial == 0) {
-                status = "Cleared partial fulfillment of " + item.name + ".";
-            } else {
-                status = item.name + ": "
-                        + Format.formatQuantity(item.missing - item.partial, config.format, item.name) + " left.";
-            }
+            status = partialStatus(list.items.get(idx));
             return true;
         } catch (IOException | RuntimeException e) {
             status = e.getMessage();
@@ -610,13 +756,7 @@ public final class CommandProcessor {
             Path p = expandHome(joined);
             target = p.isAbsolute() ? p : listFolder.get().resolve(p);
         }
-        Path previous = list == null ? null : list.filePath;
-        StringBuilder error = new StringBuilder();
-        if (loadListFromPath(target, error)) {
-            status = reloadStatusMessage(!list.filePath.equals(previous));
-        } else {
-            status = error.length() == 0 ? "Failed to open material list." : error.toString();
-        }
+        openFile(target);
     }
 
     private void fulfillCommand(String[] tokens, boolean add) {

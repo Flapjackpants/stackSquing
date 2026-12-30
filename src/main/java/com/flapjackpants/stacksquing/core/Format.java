@@ -57,10 +57,15 @@ public final class Format {
     public static int quantityFor(MaterialItem item, QuantityColumn column) {
         return switch (column) {
             case TOTAL -> item.total;
-            case MISSING -> Math.max(0, item.missing - item.partial);
+            case MISSING -> outstanding(item);
             case AVAILABLE -> item.available;
-            case NEED -> Math.max(0, item.missing - item.partial - item.available);
+            case NEED -> Math.max(0, outstanding(item) - item.available);
         };
+    }
+
+    /** Finished items keep showing an amount, struck through, instead of dropping to 0 when storage covers them. */
+    private static int outstanding(MaterialItem item) {
+        return Math.max(0, item.missing - item.partial - (item.done() ? 0 : item.stored));
     }
 
     private static boolean isDigit(char c) {

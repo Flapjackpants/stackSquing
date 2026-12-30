@@ -18,6 +18,12 @@ public final class ModConfig {
     public QuantityFormat format = QuantityFormat.CSS;
     public boolean hideFulfilledGroups = true;
     public BookLayout layout = BookLayout.DOUBLE;
+    public boolean commandLine = false;
+    public boolean highlightContainers = true;
+    public int highlightColor = 0xFFFFAA00;
+    public boolean highlightEnderChests = false;
+    public boolean autoTake = false;
+    public int autoTakeKeep = 1;              // items left in every stack taken from
 
     private static String stringField(JsonObject o, String key, String fallback) {
         JsonElement e = o.get(key);
@@ -31,6 +37,14 @@ public final class ModConfig {
         JsonElement e = o.get(key);
         if (e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isBoolean()) {
             return e.getAsBoolean();
+        }
+        return fallback;
+    }
+
+    private static int intField(JsonObject o, String key, int fallback) {
+        JsonElement e = o.get(key);
+        if (e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber()) {
+            return e.getAsInt();
         }
         return fallback;
     }
@@ -61,6 +75,12 @@ public final class ModConfig {
             c.format = enumField(o, "format", QuantityFormat.class, c.format);
             c.hideFulfilledGroups = boolField(o, "hideFulfilledGroups", c.hideFulfilledGroups);
             c.layout = enumField(o, "layout", BookLayout.class, c.layout);
+            c.commandLine = boolField(o, "commandLine", c.commandLine);
+            c.highlightContainers = boolField(o, "highlightContainers", c.highlightContainers);
+            c.highlightColor = intField(o, "highlightColor", c.highlightColor);
+            c.highlightEnderChests = boolField(o, "highlightEnderChests", c.highlightEnderChests);
+            c.autoTake = boolField(o, "autoTake", c.autoTake);
+            c.autoTakeKeep = Math.clamp(intField(o, "autoTakeKeep", c.autoTakeKeep), 0, 64);
         } catch (IOException | RuntimeException e) {
             // missing, unreadable or invalid: keep whatever defaults were set
         }
@@ -79,6 +99,12 @@ public final class ModConfig {
         o.addProperty("format", format.name());
         o.addProperty("hideFulfilledGroups", hideFulfilledGroups);
         o.addProperty("layout", layout.name());
+        o.addProperty("commandLine", commandLine);
+        o.addProperty("highlightContainers", highlightContainers);
+        o.addProperty("highlightColor", highlightColor);
+        o.addProperty("highlightEnderChests", highlightEnderChests);
+        o.addProperty("autoTake", autoTake);
+        o.addProperty("autoTakeKeep", autoTakeKeep);
         String text = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(o);
         Files.writeString(file, text + "\n", StandardCharsets.UTF_8);
     }

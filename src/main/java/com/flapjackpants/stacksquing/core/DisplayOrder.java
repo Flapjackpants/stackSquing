@@ -24,7 +24,7 @@ public final class DisplayOrder {
         int total = 0;
         for (int idx : indices) {
             MaterialItem item = list.items.get(idx);
-            if (item.fulfilled) {
+            if (item.done()) {
                 continue;
             }
             total += Format.quantityFor(item, column);
@@ -46,7 +46,7 @@ public final class DisplayOrder {
         boolean any = false;
         for (int idx : indices) {
             any = true;
-            if (!list.items.get(idx).fulfilled) {
+            if (!list.items.get(idx).done()) {
                 return false;
             }
         }
@@ -54,8 +54,8 @@ public final class DisplayOrder {
     }
 
     private static boolean appendGroupBlock(List<DisplayRow> rows, MaterialList list, GroupStore groups,
-                                            ItemGroup group, QuantityColumn column, boolean hideFulfilled,
-                                            Counters n) {
+                                            ItemGroup group, Supergroup supergroup, QuantityColumn column,
+                                            boolean hideFulfilled, Set<String> pinned, Counters n) {
         List<Integer> members = matchingIndices(list, groups, group);
         if (members.isEmpty()) {
             return false;
@@ -64,11 +64,14 @@ public final class DisplayOrder {
             return false;
         }
         rows.add(new DisplayRow(DisplayRowKind.GROUP_HEADER, n.group++, group.name,
-                sumQuantity(members, list, column), -1, false, group, null));
+                sumQuantity(members, list, column), -1, false, group, supergroup));
         for (int idx : members) {
             MaterialItem item = list.items.get(idx);
+            if (pinned.contains(item.name)) {
+                continue;
+            }
             rows.add(new DisplayRow(DisplayRowKind.ITEM, n.item++, item.name,
-                    Format.quantityFor(item, column), idx, item.fulfilled, group, null));
+                    Format.quantityFor(item, column), idx, item.done(), group, supergroup));
         }
         return true;
     }
@@ -93,10 +96,22 @@ public final class DisplayOrder {
         return false;
     }
 
+    /** pinned: item names listed first instead of in their usual place; group totals still count them. */
     public static List<DisplayRow> build(MaterialList list, GroupStore groups, QuantityColumn column,
-                                         boolean hideFulfilledGroups) {
+                                         boolean hideFulfilledGroups, Set<String> pinned) {
         List<DisplayRow> rows = new ArrayList<>();
         Counters n = new Counters();
+
+        for (int i = 0; i < list.items.size(); i++) {
+            MaterialItem item = list.items.get(i);
+            if (pinned.contains(item.name)) {
+                rows.add(new DisplayRow(DisplayRowKind.ITEM, n.item++, item.name,
+                        Format.quantityFor(item, column), i, item.done(), null, null));
+            }
+        }
+        if (!rows.isEmpty()) {
+            rows.add(separator());
+        }
 
         List<Supergroup> enabledSupergroups = groups.enabledSupergroupsSorted();
         List<ItemGroup> enabledGroups = groups.enabledGroupsSorted();
@@ -110,12 +125,13 @@ public final class DisplayOrder {
 
         boolean anyUngrouped = false;
         for (int i = 0; i < list.items.size(); i++) {
-            if (itemInEnabledGroups(list, groups, i) || itemInEnabledSupergroups(list, groups, i)) {
+            if (pinned.contains(list.items.get(i).name) || itemInEnabledGroups(list, groups, i)
+                    || itemInEnabledSupergroups(list, groups, i)) {
                 continue;
             }
             MaterialItem item = list.items.get(i);
             rows.add(new DisplayRow(DisplayRowKind.ITEM, n.item++, item.name,
-                    Format.quantityFor(item, column), i, item.fulfilled, null, null));
+                    Format.quantityFor(item, column), i, item.done(), null, null));
             anyUngrouped = true;
         }
 
@@ -142,7 +158,7 @@ public final class DisplayOrder {
 
             boolean anyMemberShown = false;
             for (ItemGroup member : members) {
-                if (appendGroupBlock(rows, list, groups, member, column, hideFulfilledGroups, n)) {
+                if (appendGroupBlock(rows, list, groups, member, s, column, hideFulfilledGroups, pinned, n)) {
                     anyMemberShown = true;
                 }
             }
@@ -161,7 +177,7 @@ public final class DisplayOrder {
             if (claimed.contains(g.name)) {
                 continue;
             }
-            if (!appendGroupBlock(rows, list, groups, g, column, hideFulfilledGroups, n)) {
+            if (!appendGroupBlock(rows, list, groups, g, null, column, hideFulfilledGroups, pinned, n)) {
                 continue;
             }
             if (anyBlocks) {

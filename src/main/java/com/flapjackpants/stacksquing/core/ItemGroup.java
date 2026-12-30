@@ -3,7 +3,7 @@ package com.flapjackpants.stacksquing.core;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class ItemGroup {
+public class ItemGroup {
     public String name = "";
     public final List<String> include = new ArrayList<>();
     public final List<String> exclude = new ArrayList<>();

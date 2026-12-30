@@ -42,19 +42,53 @@ public final class GroupEditing {
         return null;
     }
 
-    /** Picker click; mutates g.include / g.exclude so that store.matches(g, itemName) flips. */
-    public static void togglePick(GroupStore store, ItemGroup g, String itemName) {
-        if (store.matches(g, itemName)) {
-            g.include.removeIf(t -> t.equalsIgnoreCase(itemName));
-            if (store.matches(g, itemName) && !containsIgnoreCase(g.exclude, itemName)) {
-                g.exclude.add(itemName);
-            }
-        } else {
-            g.exclude.removeIf(t -> t.equalsIgnoreCase(itemName));
-            if (!store.matches(g, itemName) && !containsIgnoreCase(g.include, itemName)) {
-                g.include.add(itemName);
+    /** Supergroup counterpart of {@link #validateName}. */
+    public static String validateSupergroupName(GroupStore store, String originalName, String name) {
+        String trimmed = name == null ? "" : name.trim();
+        if (trimmed.isEmpty()) {
+            return "Name cannot be empty.";
+        }
+        if (!trimmed.equals(originalName) && store.findSupergroup(trimmed) != null) {
+            return "A supergroup named " + trimmed + " already exists.";
+        }
+        return null;
+    }
+
+    /** Picker click; mutates g.include / g.exclude so that store.matches(g, name) flips. */
+    public static void togglePick(GroupStore store, ItemGroup g, String name) {
+        setMember(store, g, name, !store.matches(g, name));
+    }
+
+    /** Mutates g.include / g.exclude so that store.matches(g, name) == member, without affecting other names. */
+    public static void setMember(GroupStore store, ItemGroup g, String name, boolean member) {
+        if (store.matches(g, name) == member) {
+            return;
+        }
+        // A plain term equal to the name may match other names too, so only the exact form is removed.
+        (member ? g.exclude : g.include).removeIf((GroupStore.EXACT + name)::equalsIgnoreCase);
+        if (store.matches(g, name) != member) {
+            (member ? g.include : g.exclude).add(GroupStore.EXACT + name);
+        }
+    }
+
+    /** Enabled entries of all, other than except, that contain name. */
+    public static List<ItemGroup> othersContaining(GroupStore store, List<? extends ItemGroup> all, ItemGroup except,
+                                                   String name) {
+        List<ItemGroup> result = new ArrayList<>();
+        for (ItemGroup g : all) {
+            if (g != except && g.enabled && store.matches(g, name)) {
+                result.add(g);
             }
         }
+        return result;
+    }
+
+    /** Puts name in target and takes it out of every other enabled entry of all. */
+    public static void moveOnlyTo(GroupStore store, List<? extends ItemGroup> all, ItemGroup target, String name) {
+        for (ItemGroup g : othersContaining(store, all, target, name)) {
+            setMember(store, g, name, false);
+        }
+        setMember(store, target, name, true);
     }
 
     /** Distinct item names (exact equals) from list.items in list order; empty list for null list. */

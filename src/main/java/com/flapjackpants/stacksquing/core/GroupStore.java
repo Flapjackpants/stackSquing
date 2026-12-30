@@ -15,6 +15,9 @@ import java.util.List;
 import java.util.Locale;
 
 public final class GroupStore {
+    /** A term starting with this matches the whole name instead of a part of it. */
+    static final String EXACT = "=";
+
     private Path configPath;
     private final List<ItemGroup> groups = new ArrayList<>();
     private final List<Supergroup> supergroups = new ArrayList<>();
@@ -39,15 +42,22 @@ public final class GroupStore {
         return supergroups;
     }
 
+    private static boolean hasExact(List<String> terms, String text) {
+        return terms.stream().anyMatch((EXACT + text)::equalsIgnoreCase);
+    }
+
     private static boolean matchesFilter(List<String> include, List<String> exclude, String text) {
-        if (include.isEmpty()) {
+        if (hasExact(exclude, text)) {
             return false;
+        }
+        if (hasExact(include, text)) {
+            return true;
         }
         String lowerName = text.toLowerCase(Locale.ROOT);
         List<String> matchedIncludes = new ArrayList<>();
         for (String term : include) {
             String lowerTerm = term.toLowerCase(Locale.ROOT);
-            if (lowerName.contains(lowerTerm)) {
+            if (!term.startsWith(EXACT) && lowerName.contains(lowerTerm)) {
                 matchedIncludes.add(lowerTerm);
             }
         }
@@ -56,7 +66,7 @@ public final class GroupStore {
         }
         for (String term : exclude) {
             String lowerExc = term.toLowerCase(Locale.ROOT);
-            if (!lowerName.contains(lowerExc)) {
+            if (term.startsWith(EXACT) || !lowerName.contains(lowerExc)) {
                 continue;
             }
             boolean overridden = false;
@@ -236,12 +246,9 @@ public final class GroupStore {
         }
     }
 
-    public boolean matches(ItemGroup g, String itemName) {
-        return matchesFilter(g.include, g.exclude, itemName);
-    }
-
-    public boolean matches(Supergroup s, String groupName) {
-        return matchesFilter(s.include, s.exclude, groupName);
+    /** Item names for a group, group names for a supergroup. */
+    public boolean matches(ItemGroup g, String name) {
+        return matchesFilter(g.include, g.exclude, name);
     }
 
     public List<ItemGroup> enabledGroupsSorted() {
@@ -289,8 +296,8 @@ public final class GroupStore {
             return false;
         }
         for (Supergroup s : supergroups) {
-            s.include.removeIf(t -> t.equals(name));
-            s.exclude.removeIf(t -> t.equals(name));
+            s.include.removeIf(t -> t.equals(name) || t.equals(EXACT + name));
+            s.exclude.removeIf(t -> t.equals(name) || t.equals(EXACT + name));
         }
         return save();
     }
@@ -307,11 +314,17 @@ public final class GroupStore {
             return false;
         }
         g.name = newName;
-        for (Supergroup s : supergroups) {
-            s.include.replaceAll(t -> t.equals(oldName) ? newName : t);
-            s.exclude.replaceAll(t -> t.equals(oldName) ? newName : t);
-        }
+        renameTerms(oldName, newName);
         return save();
+    }
+
+    private void renameTerms(String oldName, String newName) {
+        for (Supergroup s : supergroups) {
+            for (List<String> terms : List.of(s.include, s.exclude)) {
+                terms.replaceAll(t -> t.equals(oldName) ? newName
+                        : t.equals(EXACT + oldName) ? EXACT + newName : t);
+            }
+        }
     }
 
     /** originalName == null adds a copy of edited; otherwise updates the stored group in place (renaming if needed). */
@@ -335,18 +348,36 @@ public final class GroupStore {
             if (findGroup(newName) != null) {
                 return false;
             }
-            for (Supergroup s : supergroups) {
-                s.include.replaceAll(t -> t.equals(originalName) ? newName : t);
-                s.exclude.replaceAll(t -> t.equals(originalName) ? newName : t);
-            }
+            renameTerms(originalName, newName);
         }
-        g.name = newName;
+        overwrite(g, edited);
+        return save();
+    }
+
+    private static void overwrite(ItemGroup g, ItemGroup edited) {
+        g.name = edited.name;
         g.include.clear();
         g.include.addAll(edited.include);
         g.exclude.clear();
         g.exclude.addAll(edited.exclude);
         g.enabled = edited.enabled;
         g.order = edited.order;
+    }
+
+    /** Supergroup counterpart of {@link #replaceGroup}. */
+    public boolean replaceSupergroup(String originalName, ItemGroup edited) {
+        if (edited.name.isBlank()) {
+            return false;
+        }
+        Supergroup s = originalName == null ? new Supergroup() : findSupergroup(originalName);
+        Supergroup sameName = findSupergroup(edited.name);
+        if (s == null || sameName != null && sameName != s) {
+            return false;
+        }
+        overwrite(s, edited);
+        if (originalName == null) {
+            supergroups.add(s);
+        }
         return save();
     }
 

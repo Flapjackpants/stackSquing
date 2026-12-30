@@ -307,4 +307,54 @@ class CommandProcessorTest {
         assertTrue(cp.execute("latest"));
         assertEquals("Reloaded material_list_newer.txt (4 items, test).", cp.status());
     }
+
+    @Test
+    void toggleItemMarksAndClears() throws IOException {
+        cp.onOpen();
+        cp.toggleItem(1);
+        assertTrue(fileLines(newFile).get(6).endsWith("|a"));
+        cp.toggleItem(1);
+        assertTrue(fileLines(newFile).get(6).endsWith("|"));
+    }
+
+    @Test
+    void setGatheredClampsAndParses() throws IOException {
+        cp.onOpen();
+        cp.setGathered(0, "1s+6");
+        assertTrue(fileLines(newFile).get(5).endsWith("|a 70"));
+        cp.setGathered(0, 5000);
+        assertTrue(cp.list().orElseThrow().items.get(0).fulfilled);
+        cp.setGathered(0, -3);
+        assertTrue(fileLines(newFile).get(5).endsWith("|"));
+        cp.setGathered(0, "nope");
+        assertTrue(cp.status().startsWith("Invalid amount"));
+    }
+
+    @Test
+    void mouseEditReloadsAChangedFileInsteadOfOverwritingIt() throws IOException {
+        cp.onOpen();
+        Files.writeString(newFile, content().replace("Tuff ", "Dirt "), StandardCharsets.UTF_8);
+        cp.toggleItem(3);
+        assertTrue(cp.status().startsWith("Warning"));
+        assertEquals("Dirt", cp.list().orElseThrow().items.get(3).name);
+        assertFalse(cp.list().orElseThrow().items.get(3).fulfilled);
+        cp.toggleItem(3);
+        assertTrue(fileLines(newFile).get(8).endsWith("|a"));
+    }
+
+    @Test
+    void storedCountsReduceNeedAndSurviveReload() throws IOException {
+        cp.onOpen();
+        List<String> before = fileLines(newFile);
+        cp.setStored(java.util.Map.of("Tuff", 750, "Deepslate", 37));
+        assertEquals(800, cp.needed().get("Deepslate"));
+        assertFalse(cp.needed().containsKey("Tuff"));
+        cp.toggleItem(3);
+        assertTrue(cp.status().contains("fulfillment area"));
+        cp.execute("reload");
+        assertEquals(800, cp.needed().get("Deepslate"));
+        assertEquals(before, fileLines(newFile));
+        cp.setStored(java.util.Map.of());
+        assertEquals(750, cp.needed().get("Tuff"));
+    }
 }

@@ -1,6 +1,7 @@
 package com.flapjackpants.stacksquing.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.flapjackpants.stacksquing.core.QuantityColumn;
@@ -22,6 +23,10 @@ class ModConfigTest {
         assertEquals(QuantityFormat.CSS, c.format);
         assertTrue(c.hideFulfilledGroups);
         assertEquals(BookLayout.DOUBLE, c.layout);
+        assertFalse(c.commandLine);
+        assertTrue(c.highlightContainers);
+        assertFalse(c.autoTake);
+        assertEquals(1, c.autoTakeKeep);
     }
 
     @Test
@@ -44,6 +49,12 @@ class ModConfigTest {
         c.format = QuantityFormat.RAW;
         c.hideFulfilledGroups = false;
         c.layout = BookLayout.SINGLE;
+        c.commandLine = true;
+        c.highlightContainers = false;
+        c.highlightColor = 0x80123456;
+        c.highlightEnderChests = true;
+        c.autoTake = true;
+        c.autoTakeKeep = 3;
         Path file = tmp.resolve("nested/dir/stacksquing.json");
         c.save(file);
         assertTrue(Files.isRegularFile(file));
@@ -54,6 +65,12 @@ class ModConfigTest {
         assertEquals(c.format, r.format);
         assertEquals(c.hideFulfilledGroups, r.hideFulfilledGroups);
         assertEquals(c.layout, r.layout);
+        assertEquals(c.commandLine, r.commandLine);
+        assertEquals(c.highlightContainers, r.highlightContainers);
+        assertEquals(c.highlightColor, r.highlightColor);
+        assertEquals(c.highlightEnderChests, r.highlightEnderChests);
+        assertEquals(c.autoTake, r.autoTake);
+        assertEquals(c.autoTakeKeep, r.autoTakeKeep);
     }
 
     @Test

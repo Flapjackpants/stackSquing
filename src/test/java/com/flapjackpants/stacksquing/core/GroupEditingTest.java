@@ -71,13 +71,13 @@ class GroupEditingTest {
         assertFalse(store.matches(g, "Birch Planks"));
         GroupEditing.togglePick(store, g, "Birch Planks");
         assertTrue(store.matches(g, "Birch Planks"));
-        assertEquals(List.of("oak", "Birch Planks"), g.include);
+        assertEquals(List.of("oak", "=Birch Planks"), g.include);
     }
 
     @Test
     void togglePickRemovesExactInclude() {
         GroupStore store = store();
-        ItemGroup g = group("G", List.of("birch planks", "oak"), List.of("x"));
+        ItemGroup g = group("G", List.of("=birch planks", "oak"), List.of("x"));
         assertTrue(store.matches(g, "Birch Planks"));
         GroupEditing.togglePick(store, g, "Birch Planks");
         assertFalse(store.matches(g, "Birch Planks"));
@@ -93,13 +93,13 @@ class GroupEditingTest {
         assertFalse(store.matches(g, "Red Wool"));
         assertTrue(store.matches(g, "Blue Wool"));
         assertEquals(List.of("wool"), g.include);
-        assertEquals(List.of("Red Wool"), g.exclude);
+        assertEquals(List.of("=Red Wool"), g.exclude);
     }
 
     @Test
     void togglePickRemovesExclude() {
         GroupStore store = store();
-        ItemGroup g = group("G", List.of("wool"), List.of("red WOOL", "other"));
+        ItemGroup g = group("G", List.of("wool"), List.of("=red WOOL", "other"));
         assertFalse(store.matches(g, "Red Wool"));
         GroupEditing.togglePick(store, g, "Red Wool");
         assertTrue(store.matches(g, "Red Wool"));
@@ -145,5 +145,59 @@ class GroupEditingTest {
         c.exclude.clear();
         assertEquals(List.of("a"), g.include);
         assertEquals(List.of("b"), g.exclude);
+    }
+
+    @Test
+    void setMemberLeavesSimilarNamesAlone() {
+        GroupStore store = store();
+        ItemGroup g = group("G", List.of("stone"), List.of());
+        GroupEditing.setMember(store, g, "Oak Planks", true);
+        assertTrue(store.matches(g, "Oak Planks"));
+        assertFalse(store.matches(g, "Dark Oak Planks"));
+        GroupEditing.setMember(store, g, "Stone", false);
+        assertFalse(store.matches(g, "Stone"));
+        assertTrue(store.matches(g, "Stone Bricks"));
+    }
+
+    @Test
+    void moveOnlyToLeavesEveryOtherEnabledGroup() {
+        GroupStore store = store();
+        ItemGroup a = group("A", List.of("oak"), List.of());
+        ItemGroup b = group("B", List.of("planks"), List.of());
+        ItemGroup off = new ItemGroup("Off", List.of("oak"), List.of(), false, 0);
+        ItemGroup to = group("To", List.of("=Tuff"), List.of());
+        store.groups().addAll(List.of(a, b, off, to));
+        assertEquals(List.of(a, b), GroupEditing.othersContaining(store, store.groups(), to, "Oak Planks"));
+        GroupEditing.moveOnlyTo(store, store.groups(), to, "Oak Planks");
+        assertTrue(store.matches(to, "Oak Planks"));
+        assertFalse(store.matches(a, "Oak Planks"));
+        assertFalse(store.matches(b, "Oak Planks"));
+        assertTrue(store.matches(off, "Oak Planks"));
+        assertTrue(store.matches(a, "Oak Log"));
+    }
+
+    @Test
+    void renamingAndRemovingAGroupUpdatesExactSupergroupTerms() {
+        GroupStore store = store();
+        store.groups().add(group("Oak", List.of("oak"), List.of()));
+        Supergroup wood = new Supergroup("Wood", List.of("=Oak"), List.of(), true, 0);
+        store.supergroups().add(wood);
+        assertTrue(store.renameGroup("Oak", "Oaks"));
+        assertEquals(List.of("=Oaks"), wood.include);
+        assertTrue(store.removeGroup("Oaks"));
+        assertTrue(wood.include.isEmpty());
+    }
+
+    @Test
+    void replaceSupergroupAddsEditsAndRejectsDuplicates() {
+        GroupStore store = store();
+        ItemGroup draft = group("Wood", List.of("oak"), List.of());
+        assertTrue(store.replaceSupergroup(null, draft));
+        assertFalse(store.replaceSupergroup(null, draft));
+        draft.name = "Woods";
+        assertTrue(store.replaceSupergroup("Wood", draft));
+        assertEquals("Woods", store.supergroups().get(0).name);
+        assertEquals("A supergroup named Woods already exists.",
+                GroupEditing.validateSupergroupName(store, null, "Woods"));
     }
 }

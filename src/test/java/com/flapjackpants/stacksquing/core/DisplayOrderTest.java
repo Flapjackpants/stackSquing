@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,7 +35,7 @@ class DisplayOrderTest {
     }
 
     private static List<DisplayRow> build(MaterialList list, GroupStore store, QuantityColumn col, boolean hide) {
-        return DisplayOrder.build(list, store, col, hide);
+        return DisplayOrder.build(list, store, col, hide, Set.of());
     }
 
     @Test
@@ -144,5 +145,39 @@ class DisplayOrderTest {
         DisplayRow header = rows.stream().filter(r -> r.kind() == DisplayRowKind.GROUP_HEADER).findFirst()
                 .orElseThrow();
         assertEquals(50, header.quantity());
+    }
+
+    @Test
+    void pinnedItemsComeFirstAndStillCountInTheirGroup() {
+        MaterialList list = list(spec("Glow Lichen", 10, false), spec("Deepslate", 100, false),
+                spec("Deepslate Bricks", 5, false));
+        GroupStore store = store();
+        store.groups().add(GroupStoreTest.group("deepslate", List.of("deepslate"), List.of(), true));
+        List<DisplayRow> rows = DisplayOrder.build(list, store, QuantityColumn.MISSING, true, Set.of("Deepslate"));
+        assertEquals(List.of("Deepslate", "", "Glow Lichen", "", "deepslate", "Deepslate Bricks"),
+                rows.stream().map(DisplayRow::label).toList());
+        assertEquals(105, rows.get(4).quantity());
+    }
+
+    @Test
+    void memberRowsCarryTheirSupergroup() {
+        MaterialList list = list(spec("Tuff", 50, false));
+        GroupStore store = store();
+        store.groups().add(GroupStoreTest.group("tuff", List.of("tuff"), List.of(), true));
+        store.supergroups().add(GroupStoreTest.supergroup("stone", List.of("tuff"), List.of(), true));
+        List<DisplayRow> rows = build(list, store, QuantityColumn.MISSING, true);
+        assertEquals(3, rows.size());
+        assertTrue(rows.stream().allMatch(r -> r.supergroup() == store.supergroups().get(0)));
+    }
+
+    @Test
+    void storedItemsCountAsGathered() {
+        MaterialList list = list(spec("Tuff", 10, false), spec("Dirt", 10, false));
+        list.items.get(0).stored = 10;
+        list.items.get(1).stored = 4;
+        List<DisplayRow> rows = build(list, store(), QuantityColumn.MISSING, true);
+        assertTrue(rows.get(0).fulfilled());
+        assertEquals(10, rows.get(0).quantity());
+        assertEquals(6, rows.get(1).quantity());
     }
 }
