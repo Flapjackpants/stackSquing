@@ -21,52 +21,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 final class BookRenderer {
-    /** Buttons on the bottom line while the command line is off. */
-    enum Tool {
-        LISTS, GROUPS, NEW_GROUP, NEW_SUPERGROUP, TOGGLE_FINISHED;
-
-        private Item icon() {
-            return switch (this) {
-                case LISTS -> Items.PAPER;
-                case GROUPS -> Items.BOOKSHELF;
-                case NEW_GROUP -> Items.CHEST;
-                case NEW_SUPERGROUP -> Items.ENDER_CHEST;
-                case TOGGLE_FINISHED -> hidingFinished() ? Items.ENDER_PEARL : Items.ENDER_EYE;
-            };
-        }
-
-        private boolean creates() {
-            return this == NEW_GROUP || this == NEW_SUPERGROUP;
-        }
-
-        Component label() {
-            return Component.translatable("stacksquing.tool." + switch (this) {
-                case LISTS -> "lists";
-                case GROUPS -> "groups";
-                case NEW_GROUP -> "new_group";
-                case NEW_SUPERGROUP -> "new_supergroup";
-                case TOGGLE_FINISHED -> hidingFinished() ? "show_finished" : "hide_finished";
-            });
-        }
-
-        Component tooltip() {
-            return creates() ? Component.translatable("stacksquing.tool."
-                    + (this == NEW_GROUP ? "new_group_hint" : "new_supergroup_hint")) : label();
-        }
-
-        private static boolean hidingFinished() {
-            return StackSquingClient.config().hideFulfilledGroups;
-        }
-    }
-
     static final int LINE_HEIGHT = 9, STATUS_LINE = 12, INPUT_LINE = 13, ICON_WIDTH = 10;
-    private static final int TOOL_SIZE = 16, TOOL_STEP = 24;
-    private static final int DROP_COLOR = 0x502E7D32, TOOL_HOVER = 0x40000000;
+    private static final int DROP_COLOR = 0x502E7D32;
     private static final int TEXT_WIDTH = BookText.TEXT_WIDTH;
     private static final int IMAGE_SIZE = BookText.IMAGE_SIZE;
 
@@ -152,22 +111,6 @@ final class BookRenderer {
         int x = pageTextX(lastPage());
         int y = lineY(INPUT_LINE) - 1;
         return commandLine() && mouseX >= x && mouseX < x + TEXT_WIDTH && mouseY >= y && mouseY < y + 10;
-    }
-
-    private int toolX(Tool tool) {
-        return pageTextX(lastPage()) + 1 + tool.ordinal() * TOOL_STEP;
-    }
-
-    Tool toolAt(double mouseX, double mouseY) {
-        int y = lineY(INPUT_LINE);
-        if (!commandLine() && mouseY >= y && mouseY < y + TOOL_SIZE) {
-            for (Tool tool : Tool.values()) {
-                if (mouseX >= toolX(tool) && mouseX < toolX(tool) + TOOL_SIZE) {
-                    return tool;
-                }
-            }
-        }
-        return null;
     }
 
     /** The list row under the cursor, or null. */
@@ -285,7 +228,7 @@ final class BookRenderer {
         }
     }
 
-    /** clamp(), then header, content rows, status line, then the tools or ">" prompt. */
+    /** clamp(), then header, content rows, status line, then the ">" prompt if it is on. */
     void drawPage(GuiGraphicsExtractor g) {
         clamp();
         drawHeader(g);
@@ -392,12 +335,6 @@ final class BookRenderer {
 
     /** Marks where a dragged item or group would go. */
     void drawDropTarget(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean item) {
-        Tool tool = toolAt(mouseX, mouseY);
-        if (tool == (item ? Tool.NEW_GROUP : Tool.NEW_SUPERGROUP)) {
-            int y = lineY(INPUT_LINE);
-            g.fill(toolX(tool), y, toolX(tool) + TOOL_SIZE, y + TOOL_SIZE, DROP_COLOR);
-            return;
-        }
         DisplayRow over = rowAt(mouseX, mouseY);
         ItemGroup target = over == null ? null : item ? over.group() : over.supergroup();
         if (target == null) {
@@ -463,19 +400,6 @@ final class BookRenderer {
         drawFit(g, x, lineY(STATUS_LINE), TEXT_WIDTH, Component.literal(status), color);
         if (commandLine()) {
             g.text(font, ">", x, lineY(INPUT_LINE), BLACK, false);
-            return;
-        }
-        int y = lineY(INPUT_LINE);
-        Tool hovered = toolAt(g.mouseX(), g.mouseY());
-        for (Tool tool : Tool.values()) {
-            if (tool == hovered) {
-                g.fill(toolX(tool) - 1, y - 1, toolX(tool) + TOOL_SIZE + 1, y + TOOL_SIZE + 1, TOOL_HOVER);
-            }
-            ItemStack icon = new ItemStack(tool.icon());
-            g.fakeItem(icon, toolX(tool), y);
-            if (tool.creates()) {
-                g.itemDecorations(font, icon, toolX(tool), y, "+");
-            }
         }
     }
 }

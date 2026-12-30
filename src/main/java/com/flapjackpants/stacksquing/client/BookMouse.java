@@ -82,16 +82,11 @@ final class BookMouse {
         if (!renderer.contains(x, y) || renderer.overInput(x, y)) {
             return false;
         }
-        BookRenderer.Tool tool = renderer.toolAt(x, y);
-        if (tool != null && event.isLeftMouse()) {
-            useTool(tool, (int) x, (int) y);
-            return true;
-        }
         DisplayRow row = renderer.rowAt(x, y);
         if (row == null || row.kind() == DisplayRowKind.SEPARATOR) {
             if (event.isRightMouse()) {
                 cancelDrag();
-                openToolMenu((int) x, (int) y);
+                openBookMenu((int) x, (int) y);
             }
             return true;
         }
@@ -223,7 +218,7 @@ final class BookMouse {
 
     // ---- drawing ----
 
-    /** Drop target, dragged label, tool name and open menu, over the finished page. */
+    /** Drop target, dragged label and open menu, over the finished page. */
     void draw(GuiGraphicsExtractor g) {
         int x = g.mouseX();
         int y = g.mouseY();
@@ -241,11 +236,6 @@ final class BookMouse {
             renderer.drawDropTarget(g, x, y, pressed.kind() == DisplayRowKind.ITEM);
             drawLabel(g, pressed.kind() == DisplayRowKind.ITEM ? ItemNames.stack(pressed.label()) : ItemStack.EMPTY,
                     Component.literal(pressed.label()), x, y);
-            return;
-        }
-        BookRenderer.Tool tool = renderer.toolAt(x, y);
-        if (tool != null) {
-            drawLabel(g, ItemStack.EMPTY, tool.tooltip(), x, y);
             return;
         }
         DisplayRow row = renderer.rowAt(x, y);
@@ -273,30 +263,22 @@ final class BookMouse {
         g.text(font, label, left + 3 + iconWidth, top + 3, 0xFFFFFFFF, false);
     }
 
-    // ---- toolbar ----
+    // ---- book menu ----
 
-    /** The bottom buttons as a menu, which also reaches them while the command line hides the buttons. */
-    private void openToolMenu(int x, int y) {
-        List<BookMenu.Entry> entries = new ArrayList<>();
-        for (BookRenderer.Tool tool : BookRenderer.Tool.values()) {
-            entries.add(new BookMenu.Entry(tool.label(), () -> useTool(tool, x, y)));
-        }
-        open(text("book"), entries, x, y);
-    }
-
-    private void useTool(BookRenderer.Tool tool, int x, int y) {
-        switch (tool) {
-            case LISTS -> openLists(x, y);
-            case GROUPS -> setScreen(new GroupsScreen(screen));
-            case NEW_GROUP -> setScreen(new GroupEditScreen(screen, null, false, null, state()::refresh));
-            case NEW_SUPERGROUP -> setScreen(new GroupEditScreen(screen, null, true, null, state()::refresh));
-            case TOGGLE_FINISHED -> {
-                ModConfig config = StackSquingClient.config();
-                config.hideFulfilledGroups = !config.hideFulfilledGroups;
-                StackSquingClient.saveConfig();
-                state().refresh();
-            }
-        }
+    private void openBookMenu(int x, int y) {
+        ModConfig config = StackSquingClient.config();
+        open(text("book"), List.of(
+                new BookMenu.Entry(text("lists"), () -> openLists(x, y)),
+                new BookMenu.Entry(text("groups"), () -> setScreen(new GroupsScreen(screen))),
+                new BookMenu.Entry(text("empty_group"),
+                        () -> setScreen(new GroupEditScreen(screen, null, false, null, state()::refresh))),
+                new BookMenu.Entry(text("empty_supergroup"),
+                        () -> setScreen(new GroupEditScreen(screen, null, true, null, state()::refresh))),
+                new BookMenu.Entry(text(config.hideFulfilledGroups ? "show_finished" : "hide_finished"), () -> {
+                    config.hideFulfilledGroups = !config.hideFulfilledGroups;
+                    StackSquingClient.saveConfig();
+                    state().refresh();
+                })), x, y);
     }
 
     private static void setScreen(Screen next) {
@@ -341,15 +323,6 @@ final class BookMouse {
 
     private void drop(DisplayRow source, double x, double y) {
         boolean item = source.kind() == DisplayRowKind.ITEM;
-        BookRenderer.Tool tool = renderer.toolAt(x, y);
-        if (item && tool == BookRenderer.Tool.NEW_GROUP) {
-            setScreen(new GroupEditScreen(screen, null, false, source.label(), state()::refresh));
-            return;
-        }
-        if (source.kind() == DisplayRowKind.GROUP_HEADER && tool == BookRenderer.Tool.NEW_SUPERGROUP) {
-            setScreen(new GroupEditScreen(screen, null, true, source.label(), state()::refresh));
-            return;
-        }
         DisplayRow over = renderer.rowAt(x, y);
         if (over == null || over.kind() == DisplayRowKind.SEPARATOR || source.kind() == DisplayRowKind.SUPERGROUP_HEADER
                 || state().isPinned(over)) {
@@ -395,7 +368,7 @@ final class BookMouse {
             case GROUP_HEADER -> groupEntries(entries, row, x, y);
             default -> headerEntries(entries, row.supergroup(), true);
         }
-        entries.add(new BookMenu.Entry(text("book_more"), () -> openToolMenu(x, y)));
+        entries.add(new BookMenu.Entry(text("book_more"), () -> openBookMenu(x, y)));
         open(Component.literal(row.label()), entries, x, y);
     }
 

@@ -34,23 +34,22 @@ Copy `build/libs/stacksquing-1.0.0.jar` into `.minecraft/mods`.
 | Drag a group's header onto a supergroup | Add it to that supergroup |
 | Drag either one to the ungrouped area | Remove it from the group it was dragged from |
 | Right click a row | Menu for that item, group or supergroup |
-| Right click an empty part of the page | The bottom buttons as a menu (also under "Book..." in row menus) |
+| Right click an empty part of the page | Book menu (also under "Book..." in row menus) |
 
 Dropping something that is already in another group asks whether to **Move here only** (leave every other enabled group) or **Copy here** (stay in the old ones too).
 
-The buttons at the bottom, from left to right:
+The book menu:
 
-- **Paper**: open another material list, newest first
-- **Bookshelf**: edit, turn on or off, and delete groups and supergroups
-- **Chest**: new group. Drop an item on it to start the group with that item
-- **Ender chest**: new supergroup. Drop a group on it to start with that group
-- **Ender pearl / eye**: show or hide finished groups
+- **Material lists**: open another material list, newest first
+- **Groups**: edit, turn on or off, and delete groups and supergroups
+- **New group**, **New supergroup**: start an empty one. To start with an item or group in it, use the entry in that row's own menu
+- **Show / Hide finished groups**
 
 Fulfilled items are saved in the material list file: a plain `a` at the end of the row, or `a <count>` for a part of it.
 
 ### Material list files
 
-Litematica writes a **new timestamped file** on each export (e.g. `material_list_2026-07-14_23.17.52.txt`). Pick the new one with the paper button. If no list is open yet, the newest one opens when you join a world. If the open file changes on disk, it is read again before anything is saved, so old data never overwrites a new export.
+Litematica writes a **new timestamped file** on each export (e.g. `material_list_2026-07-14_23.17.52.txt`). Pick the new one under Material lists in the book menu. If no list is open yet, the newest one opens when you join a world. If the open file changes on disk, it is read again before anything is saved, so old data never overwrites a new export.
 
 ### Highlighted containers
 
@@ -94,7 +93,7 @@ Supergroups nest matching groups under one total (each item counted once, fulfil
 
 ## Optional command line
 
-Turn on **Command line** in the settings to get a prompt at the bottom of the book instead of the buttons, and numbered items. The mouse still works. Type `help` for the full list, Up/Down recall history, `q` closes the book.
+Turn on **Command line** in the settings to get a prompt at the bottom of the book, and numbered items. The mouse still works. Type `help` for the full list, Up/Down recall history, `q` closes the book.
 
 ### Files
 
