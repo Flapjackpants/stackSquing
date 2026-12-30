@@ -1,5 +1,6 @@
 package com.flapjackpants.stacksquing.client;
 
+import com.flapjackpants.stacksquing.client.storage.StorageTracker;
 import com.flapjackpants.stacksquing.config.ModConfig;
 import com.flapjackpants.stacksquing.core.CommandProcessor;
 import com.flapjackpants.stacksquing.core.GroupStore;
@@ -72,6 +73,7 @@ public final class StackSquingClient implements ClientModInitializer {
                 "key.stacksquing.open_book", InputConstants.KEY_B,
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath("stacksquing", "main"))));
         ContainerBook.register(openBook);
+        StorageTracker.register();
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openBook.consumeClick()) {
